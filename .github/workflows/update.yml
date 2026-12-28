@@ -7,9 +7,8 @@ on:
   schedule:
     # Sundays at 8pm UK time. Schedules run in UTC, so this covers winter and summer time.
     - cron: "0 19,20 * * 0"
-    # Every night, to catch the end of a round. Does nothing until a round has finished.
-    - cron: "50 22 * * *"
-    - cron: "20 6 * * *"
+    # Every three hours, to catch the end of a round. Changes nothing until a round has finished.
+    - cron: "20 */3 * * *"
 
 permissions:
   contents: write
@@ -30,18 +29,22 @@ jobs:
       - name: Fetch results
         env:
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
-          ROUND_END: ${{ (github.event.schedule == '50 22 * * *' || github.event.schedule == '20 6 * * *') && '--round-end' || '' }}
+          ROUND_END: ${{ github.event.schedule == '20 */3 * * *' && '--round-end' || '' }}
         run: python3 update.py $ROUND_END
       - name: Save results
+        id: save
         run: |
           git add site/data.json
           git diff --cached --quiet && exit 0
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update results"
           git push
       - uses: actions/upload-pages-artifact@v5
+        if: steps.save.outputs.changed || github.event_name != 'schedule'
         with:
           path: site
       - id: deploy
+        if: steps.save.outputs.changed || github.event_name != 'schedule'
         uses: actions/deploy-pages@v5

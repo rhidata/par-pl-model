@@ -68,12 +68,20 @@ def main():
         if m["status"] not in ("FINISHED", "AWARDED") and datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")) < datetime.now(timezone.utc):
             print("Not final:", m["utcDate"], m["homeTeam"]["name"], "v", m["awayTeam"]["name"], m["status"], m["score"]["fullTime"], "last updated", m.get("lastUpdated"))
     rows, complete = convert(feed)
-    before = {(m[2], m[3]) for m in data["matches"] if len(m) == 6}
+    known = {(m[2], m[3]): m[4:] for m in data["matches"] if len(m) == 6}
+    before = set(known)
     after = {(m[2], m[3]) for m in rows if len(m) == 6}
     if len({(m[2], m[3]) for m in rows}) != 380:
         sys.exit("Expected 380 fixtures. Nothing saved.")
-    if before - after:
-        sys.exit(f"These matches lost their scores: {sorted(before - after)}. Nothing saved.")
+    lost = before - after
+    if len(lost) > 10:
+        sys.exit(f"{len(lost)} matches lost their scores. Nothing saved.")
+    if lost:  # the free feed sometimes answers with slightly older data
+        print(f"Keeping the saved scores for {sorted(lost)}.")
+        for m in rows:
+            if (m[2], m[3]) in lost:
+                m += known[m[2], m[3]]
+        after |= lost
     if "--round-end" in sys.argv and not any(m[0] in complete and (m[2], m[3]) not in before for m in rows if len(m) == 6):
         print("No newly finished round.")
         return
