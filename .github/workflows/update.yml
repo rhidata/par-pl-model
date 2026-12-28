@@ -1,0 +1,47 @@
+name: Update the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Sundays at 8pm UK time. Schedules run in UTC, so this covers winter and summer time.
+    - cron: "0 19,20 * * 0"
+    # Every night, to catch the end of a round. Does nothing until a round has finished.
+    - cron: "50 22 * * *"
+    - cron: "20 6 * * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch results
+        env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+          ROUND_END: ${{ (github.event.schedule == '50 22 * * *' || github.event.schedule == '20 6 * * *') && '--round-end' || '' }}
+        run: python3 update.py $ROUND_END
+      - name: Save results
+        run: |
+          git add site/data.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update results"
+          git push
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Par PL Model</title>
+<meta name="description" content="The Premier League table measured against par: a 90-point, title-winning season. Every team, every matchday.">
+<meta name="claude:search" content="Interactive football dashboard for the 2026-27 Premier League. Ranks all 20 teams by points against par, a golf-style target worth 90 points a season, with a line chart of each team's progress by matchday and a scorecard of every result. Pick a team, compare it with another, or wind back to an earlier matchday. Deep green with a yellow highlight. Also called APLT, par table or title pace tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a14);--ink:light-dark(#10241b,#eaf2ed);--mute:light-dark(#50645a,#a3b8ad);--line:light-dark(#d5ded9,#294338);--sel:light-dark(#fff0b3,#4a4014);--up:light-dark(#1259b5,#8cc2ff);--down:light-dark(#b3261e,#ff9c91);--band:#0d3b2c;--main:#ffd23f;--cmp:#7cc4ff;--d:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(16px,calc((100% - 1240px)/2),4vw)}
+.top{background:var(--band);color:#fff}
+h1,h2,.big{font-family:var(--d);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:30px}
+p{margin:8px 0 0;max-width:68ch}.top p{color:#d3e4db}.top .site{font:700 22px var(--d);color:#fff;margin:0 0 14px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;margin:20px 0 8px;align-items:end}
+.ctl label{display:grid;gap:4px;font-size:14px;font-weight:500;flex:1 1 150px}
+.ctl label.wide{flex:3 1 260px}
+select{font:500 16px Barlow,sans-serif;height:44px;padding:0 10px;border-radius:6px;border:2px solid;background:#0a2e22;color:#fff}
+#team{border-color:var(--main)}#cmp{border-color:var(--cmp)}
+input[type=range]{height:44px;margin:0;width:100%;accent-color:#fff}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+main :focus-visible{outline-color:var(--up)}
+#plot{position:relative}#plot svg{display:block;width:100%;height:clamp(300px,42vw,440px);cursor:pointer;touch-action:pan-y}
+svg text{font:500 13px Barlow,sans-serif;fill:#c3d8cd}
+#tip{position:absolute;pointer-events:none;background:#fff;color:#10241b;border-radius:6px;padding:6px 10px;font-size:14px;line-height:1.35;width:190px;box-shadow:0 2px 10px #0006}
+#tip b{display:block}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:start}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+th{font-size:14px;font-weight:500;color:var(--mute);text-align:right;padding:6px;vertical-align:bottom;line-height:1.2}
+td{text-align:right;padding:0 6px;height:40px;border-top:1px solid var(--line)}
+th:nth-child(2),td:nth-child(2){text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:color-mix(in srgb,var(--sel) 45%,transparent)}tr.on{background:var(--sel)!important}
+td button{all:unset;cursor:pointer;font-weight:600;line-height:40px;width:100%;white-space:nowrap}td button:focus-visible{outline:3px solid var(--up)}
+td.v{font:700 21px var(--d)}
+.up{color:var(--up)}.down{color:var(--down)}
+.nums{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 20px}.nums div{font-size:14px;color:var(--mute)}.nums .big{font-size:44px;color:var(--ink);display:block}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-top:12px;font-size:15px}
+.bar{grid-column:1/-1;height:10px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:light-dark(#0d3b2c,#7fb79c);border-radius:0 4px 4px 0}
+h3{font-size:17px;font-weight:600;margin:28px 0 2px}.small{font-size:14px;color:var(--mute);margin:0}
+.card{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:1px;margin-top:10px;padding:1px}
+.h{box-shadow:0 0 0 1px var(--line);text-align:center;padding:6px 2px;font-size:13px;line-height:1.3;color:var(--mute)}
+.h b{display:block;color:var(--ink);font-size:14px}
+.h i{font:700 18px/28px var(--d);display:inline-block;min-width:40px;height:32px;border:2px solid transparent;margin:3px 0;color:var(--ink)}
+.h.g i{border-color:var(--up);border-radius:16px}.h.l i{border-color:var(--down)}.h.f i{color:var(--mute);font-weight:600}
+.rule{border-top:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:20px 0}.three .big{font-size:44px}.three p{margin-top:4px}
+fieldset{border:0;padding:0;margin:24px 0 0}legend{font-weight:600;padding:0}fieldset label{display:flex;gap:10px;align-items:center;min-height:44px}fieldset input{width:20px;height:20px;flex:none;accent-color:light-dark(#0d3b2c,#7fb79c)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.w{display:none}td,th{padding-inline:4px}.three{grid-template-columns:minmax(0,1fr);gap:16px}table{font-size:15px}}
+</style></head><body>
+<header class="band top"><p class="site">Par PL Model</p><h1 id="head">Alternative Premier League table</h1>
+<p id="sub">Loading results…</p>
+<div class="ctl"><label>Team<select id="team"></select></label><label>Compare with<select id="cmp"></select></label><label class="wide"><span id="mdl">After matchday</span><input type="range" id="md" min="1" max="38" step="1"></label></div>
+<div id="plot"><svg id="svg" role="img" aria-label="Points against par by matchday for every team. The table below has the same figures."></svg><div id="tip" hidden></div></div>
+</header>
+<main class="band"><section><h2>The table</h2><p class="small">Ranked by points above or below par. Choose a team to see its scorecard.</p>
+<table><thead><tr><th>#</th><th>Team</th><th class="w">Played</th><th>Points</th><th>Par</th><th>Vs par</th><th>League place</th></tr></thead><tbody id="tb"></tbody></table></section>
+<section id="side" aria-live="polite"></section></main>
+<section class="band rule"><h2>How par works</h2>
+<div class="three"><div><span class="big">57</span><p>Win all 19 home matches.</p></div><div><span class="big">21</span><p>Win the seven easiest away matches: <span id="easy"></span>.</p></div><div><span class="big">12</span><p>Draw the other 12 away matches.</p></div></div>
+<p>That makes 90, the total assumed to win the title. A team is measured only on matches it has played, so a hard away win gains two points on par and a home draw drops two.</p>
+<fieldset><legend>Par for the seven “easy” teams themselves</legend><p class="small">They can’t visit themselves, so they have only six easy away matches on the list.</p>
+<label><input type="radio" name="rule" id="r90" value="90"><span>Add a trip to <span id="next"></span> as their seventh, so par is 90 for everyone</span></label>
+<label><input type="radio" name="rule" id="r88" value="88">Keep six, so their par is 88</label></fieldset>
+<p class="small" id="src" style="margin-top:20px"></p></section>
+<script type="module">{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),sg=n=>n>0?'+'+n:n<0?'−'+-n:'0',cl=n=>n>0?'up':n<0?'down':'',pl=n=>Math.abs(n)+(Math.abs(n)===1?' point':' points');
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const store={get(k){try{return localStorage.getItem('aplt-'+k)}catch{return null}},set(k,v){try{localStorage.setItem('aplt-'+k,v)}catch{}}};
+let D,by={},easy,next,S={team:'',cmp:'',md:1,rule:store.get('rule')==='88'?'88':'90'},hist,maxMd,geo;
+const words=n=>n?`${pl(n)} ${n>0?'above':'below'} par`:'level with par';
+const isEasy=(t,o)=>easy.has(o)||(S.rule==='90'&&easy.has(t)&&o===next);
+// one row per match from a team's side; d = points gained or dropped against par
+function log(t){return D.matches.filter(m=>m[2]===t||m[3]===t).sort((a,b)=>a[0]-b[0]||(a[1]<b[1]?-1:1)).map(([r,date,h,a,x,y])=>{
+  const home=h===t,o=home?a:h,kind=home?'home':isEasy(t,o)?'easy':'hard',par=kind==='hard'?1:3,done=x!=null,f=home?x:y,g=home?y:x,pts=done?(f>g?3:f===g?1:0):0;
+  return{r,date,o,home,kind,par,done,f,g,pts,d:pts-par}})}
+function table(md){const T=D.teams.map(({id})=>{const L=hist[id].filter(m=>m.done&&m.r<=md),s=k=>L.reduce((n,m)=>n+m[k],0);return{id,p:L.length,pts:s('pts'),par:s('par'),v:s('d'),gd:s('f')-s('g'),gf:s('f')}});
+  const tie=(a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||(by[a.id].name<by[b.id].name?-1:1);
+  [...T].sort(tie).forEach((t,i)=>t.lg=i+1);return T.sort((a,b)=>b.v-a.v||tie(a,b))}
+const series=id=>{let v=0;const s=[[0,0]];for(const m of hist[id])if(m.r<=S.md){if(m.done)v+=m.d;s.push([m.r,v,m])}return s};
+function calc(){hist=Object.fromEntries(D.teams.map(t=>[t.id,log(t.id)]))}
+function chart(){const W=$('svg').clientWidth,H=$('svg').clientHeight,l=34,r=W<600?88:120,t=16,b=30;
+  const all=D.teams.map(({id})=>{let v=0;return hist[id].filter(m=>m.done).map(m=>v+=m.d)}).flat(),lo=Math.floor((Math.min(0,...all)-1)/5)*5,hi=Math.max(3,...all)+1;
+  const X=m=>l+m/maxMd*(W-l-r),Y=v=>t+(hi-v)/(hi-lo)*(H-t-b);let s='';
+  for(let v=lo;v<=hi;v+=5)if(v)s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#fff" stroke-opacity=".13"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${sg(v)}</text>`;
+  s+=`<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#fff" stroke-width="2"/><text x="${l-8}" y="${Y(0)+4}" text-anchor="end" style="fill:#fff;font-weight:600">Par</text>`;
+  const step=maxMd>24?5:W<600?4:2;for(let m=step;m<=maxMd;m+=step)s+=`<text x="${X(m)}" y="${H-8}" text-anchor="middle">${m}</text>`;
+  s+=`<text x="${W-r+10}" y="${H-8}">Matchday</text>`;
+  const S2=D.teams.map(({id})=>({id,s:series(id)})),path=q=>q.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  for(const q of S2)if(q.id!==S.team&&q.id!==S.cmp)s+=`<path d="${path(q.s)}" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const hot=[[S.cmp,'#7cc4ff'],[S.team,'#ffd23f']].filter(h=>h[0]).map(([id,c])=>({id,c,s:S2.find(q=>q.id===id).s}));
+  for(const h of hot){const e=h.s.at(-1);h.x=X(e[0]);h.y=h.ly=Y(e[1]);h.v=e[1];s+=`<path d="${path(h.s)}" fill="none" stroke="${h.c}" stroke-width="3" stroke-linejoin="round"/><circle cx="${h.x}" cy="${h.y}" r="5" fill="${h.c}" stroke="#0d3b2c" stroke-width="2"/>`}
+  if(hot.length>1&&Math.abs(hot[0].y-hot[1].y)<34){const m=(hot[0].y+hot[1].y)/2,u=hot[0].v>hot[1].v?0:1;hot[u].ly=m-17;hot[1-u].ly=m+17}
+  for(const h of hot)s+=`<text x="${h.x+10}" y="${h.ly-1}" style="fill:#fff;font-weight:600">${esc(by[h.id].name)}</text><text x="${h.x+10}" y="${h.ly+14}" style="fill:#fff">${sg(h.v)}</text>`;
+  s+='<g id="cur"></g>';$('svg').innerHTML=s;geo={X,Y,S2,W,H,l,r}}
+function hover(e){const R=$('svg').getBoundingClientRect(),x=e.clientX-R.left,y=e.clientY-R.top,{X,Y,S2,W,l,r}=geo;
+  const md=Math.max(1,Math.min(S.md,Math.round((x-l)/(W-l-r)*maxMd)));let best;
+  for(const q of S2){const p=q.s.findLast(p=>p[0]===md);if(!p)continue;const d=Math.abs(Y(p[1])-y)-(q.id===S.team?3:q.id===S.cmp?2:0);if(!best||d<best.d)best={d,id:q.id,p}}
+  if(!best)return;const{id,p}=best,m=p[2],same=S2.filter(q=>q.id!==id&&q.s.findLast(z=>z[0]===md)?.[1]===p[1]).map(q=>by[q.id].name);
+  $('cur').innerHTML=`<path d="${S2.find(q=>q.id===id).s.map((z,i)=>(i?'L':'M')+X(z[0])+' '+Y(z[1])).join('')}" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${X(md)}" cy="${Y(p[1])}" r="6" fill="#fff" stroke="#0d3b2c" stroke-width="2"/>`;
+  const t=$('tip');t.innerHTML=`<b>${esc(by[id].name)} ${sg(p[1])}</b>Matchday ${md}: ${m.done?`${m.f}–${m.g} ${m.home?'v':'at'} ${esc(by[m.o].name)} (${m.d?sg(m.d):'par'})`:'not played yet'}${same.length?`<br>Also on ${sg(p[1])}: ${same.map(esc).join(', ')}`:''}`;
+  t.hidden=false;t.style.left=Math.max(0,Math.min(W-190,X(md)>W/2?X(md)-204:X(md)+14))+'px';t.style.top=Math.max(0,Math.min(geo.H-t.offsetHeight,Y(p[1])-30))+'px';return id}
+const leave=()=>{$('tip').hidden=true;if($('cur'))$('cur').innerHTML=''};
+function side(row){const id=S.team,L=hist[id],P=L.filter(m=>m.done&&m.r<=S.md),full=L.reduce((n,m)=>n+m.par,0);
+  const part=(k,n)=>{const q=P.filter(m=>m.kind===k),a=q.reduce((x,m)=>x+m.pts,0),b=q.reduce((x,m)=>x+m.par,0);return`<div class="part"><span>${n}</span><span><b>${a}</b> of ${b} par points</span><div class="bar"><i style="width:${b?Math.min(100,a/b*100):0}%"></i></div></div>`};
+  $('side').innerHTML=`<h2>${esc(by[id].name)}</h2><div class="nums"><div><span class="big ${cl(row.v)}">${sg(row.v)}</span>against par</div><div><span class="big">${row.pts}</span>points, par ${row.par}</div><div><span class="big">${full+row.v}</span>final points if par from here</div></div>
+  ${part('home','Home')}${part('easy','Easy away')}${part('hard','Hard away')}
+  <h3>Scorecard</h3><p class="small">A circle gained points on par, a square dropped them, and no outline is par. The team’s own goals come first. Matches to come show the par result.</p>
+  <div class="card">${L.map(m=>{const on=m.done&&m.r<=S.md;return`<div class="h ${on?(m.d>0?'g':m.d<0?'l':''):'f'}">${m.r}<b>${esc(m.o)} ${m.home?'H':'A'}</b><i>${on?m.f+'–'+m.g:m.par===3?'Win':'Draw'}</i><br>${on?(m.d?sg(m.d):'Par'):'to play'}</div>`}).join('')}</div>`}
+function draw(){const T=table(S.md),a=T[0],lead=T.filter(t=>t.v===a.v);
+  $('head').textContent=lead.length>1?`${lead.length} teams share the lead, ${words(a.v)}`:`${by[a.id].name} lead the alternative table, ${words(a.v)}`;
+  const z=T.at(-1);const R=D.matches.filter(m=>m[0]===S.md),dn=R.filter(m=>m[4]!=null).length;
+  $('sub').textContent=`After matchday ${S.md} of 38${dn<R.length?` (${dn} of ${R.length} matches played)`:''}. ${lead.length>1?'':`${by[T[1].id].name} are next at ${sg(T[1].v)}. `}${by[z.id].name} are furthest from title pace at ${sg(z.v)}.`;
+  $('mdl').textContent=`After matchday ${S.md}`;$('md').value=S.md;$('team').value=S.team;$('cmp').value=S.cmp;$('r'+S.rule).checked=true;
+  $('tb').innerHTML=T.map((t,i)=>`<tr data-id="${t.id}" class="${t.id===S.team?'on':''}"><td>${i+1}</td><td><button aria-pressed="${t.id===S.team}">${esc(by[t.id].name)}</button></td><td class="w">${t.p}</td><td>${t.pts}</td><td>${t.par}</td><td class="v ${cl(t.v)}">${sg(t.v)}</td><td>${ord(t.lg)}</td></tr>`).join('');
+  side(T.find(t=>t.id===S.team));chart();leave()}
+function pick(id,focus){if(!by[id])return;if(S.cmp===id)S.cmp=S.team;S.team=id;store.set('team',id);store.set('cmp',S.cmp);history.replaceState(null,'','#'+id.toLowerCase());draw();if(focus)document.querySelector(`tr[data-id=${id}] button`).focus({preventScroll:true})}
+try{const q=await fetch('data.json');if(!q.ok)throw 0;D=await q.json();
+  D.teams.forEach(t=>by[t.id]=t);easy=new Set(D.teams.filter(t=>t.last==='P'||t.last>=14).map(t=>t.id));next=D.teams.find(t=>t.last===13).id;
+  maxMd=Math.max(...D.matches.filter(m=>m[4]!=null).map(m=>m[0]));S.md=maxMd;$('md').max=maxMd;calc();
+  const first=table(maxMd),h=()=>location.hash.slice(1).toUpperCase();
+  S.team=by[h()]?h():by[store.get('team')]?store.get('team'):first[0].id;S.cmp=store.get('cmp')??first[1].id;if(!by[S.cmp]||S.cmp===S.team)S.cmp='';
+  const opt=[...D.teams].sort((a,b)=>a.name<b.name?-1:1).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('team').innerHTML=opt;$('cmp').innerHTML='<option value="">Nobody</option>'+opt;
+  const nm=[...easy].map(i=>by[i].name);$('easy').textContent=nm.slice(0,-1).join(', ')+' and '+nm.at(-1);$('next').textContent=by[next].name+' (13th last season)';
+  const [y,m,d]=D.updated.split('-');$('src').textContent=`Results to ${+d} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]} ${y}. Updated after each round and on Sundays at 8pm. Football data provided by the Football-Data.org API. Last season’s final table from openfootball. This site is not connected with the Premier League. Teams level against par are split by points, goal difference, then goals scored.`;
+  $('team').onchange=e=>pick(e.target.value);$('cmp').onchange=e=>{S.cmp=e.target.value===S.team?'':e.target.value;store.set('cmp',S.cmp);draw()};
+  $('md').oninput=e=>{S.md=+e.target.value;draw()};
+  for(const r of document.getElementsByName('rule'))r.onchange=e=>{S.rule=e.target.value;store.set('rule',S.rule);calc();draw()};
+  $('tb').onclick=e=>{const r=e.target.closest('tr');if(!r)return;pick(r.dataset.id,true);if(innerWidth<=900)$('side').scrollIntoView()};
+  $('svg').onpointermove=hover;$('svg').onpointerleave=leave;$('svg').onclick=e=>{const id=hover(e);if(id)pick(id)};
+  addEventListener('hashchange',()=>{if(by[h()]&&h()!==S.team)pick(h())});
+  draw();const ro=new ResizeObserver(()=>{chart();leave()});ro.observe($('svg'));
+}catch(e){console.error(e);$('sub').textContent='The results could not be loaded. Reload the page to try again.'}
+}</script></body></html>
