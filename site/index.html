@@ -50,7 +50,7 @@ fieldset{border:0;padding:0;margin:24px 0 0}legend{font-weight:600;padding:0}fie
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.w{display:none}td,th{padding-inline:4px}.three{grid-template-columns:minmax(0,1fr);gap:16px}table{font-size:15px}}
 </style></head><body>
-<header class="band top"><p class="site">Par PL Model</p><h1 id="head">Alternative Premier League table</h1>
+<header class="band top"><p class="site">Par PL Model</p><h1 id="head">Par Model Premier League table</h1>
 <p id="sub">Loading results…</p>
 <div class="ctl"><label>Team<select id="team"></select></label><label>Compare with<select id="cmp"></select></label><label class="wide"><span id="mdl">After matchday</span><input type="range" id="md" min="1" max="38" step="1"></label></div>
 <div id="plot"><svg id="svg" role="img" aria-label="Points against par by matchday for every team. The table below has the same figures."></svg><div id="tip" hidden></div></div>
@@ -110,7 +110,7 @@ function side(row){const id=S.team,L=hist[id],P=L.filter(m=>m.done&&m.r<=S.md),f
   <h3>Scorecard</h3><p class="small">A circle gained points on par, a square dropped them, and no outline is par. The team’s own goals come first. Matches to come show the par result.</p>
   <div class="card">${L.map(m=>{const on=m.done&&m.r<=S.md;return`<div class="h ${on?(m.d>0?'g':m.d<0?'l':''):'f'}">${m.r}<b>${esc(m.o)} ${m.home?'H':'A'}</b><i>${on?m.f+'–'+m.g:m.par===3?'Win':'Draw'}</i><br>${on?(m.d?sg(m.d):'Par'):'to play'}</div>`}).join('')}</div>`}
 function draw(){const T=table(S.md),a=T[0],lead=T.filter(t=>t.v===a.v);
-  $('head').textContent=lead.length>1?`${lead.length} teams share the lead, ${words(a.v)}`:`${by[a.id].name} lead the alternative table, ${words(a.v)}`;
+  $('head').textContent=lead.length>1?`${lead.length} teams share the lead, ${words(a.v)}`:`${by[a.id].name} lead the par model table, ${words(a.v)}`;
   const z=T.at(-1);const R=D.matches.filter(m=>m[0]===S.md),dn=R.filter(m=>m[4]!=null).length;
   $('sub').textContent=`After matchday ${S.md} of 38${dn<R.length?` (${dn} of ${R.length} matches played)`:''}. ${lead.length>1?'':`${by[T[1].id].name} are next at ${sg(T[1].v)}. `}${by[z.id].name} are furthest from title pace at ${sg(z.v)}.`;
   $('mdl').textContent=`After matchday ${S.md}`;$('md').value=S.md;$('team').value=S.team;$('cmp').value=S.cmp;$('r'+S.rule).checked=true;
