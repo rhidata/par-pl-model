@@ -9,7 +9,7 @@ import json
 import os
 import sys
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
@@ -63,7 +63,11 @@ def convert(feed):
 
 def main():
     data = json.loads(DATA.read_text())
-    rows, complete = convert(fetch())
+    feed = fetch()
+    for m in feed:  # recent matches that the feed has not confirmed yet
+        if m["status"] not in ("FINISHED", "AWARDED") and datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")) < datetime.now(timezone.utc):
+            print("Not final:", m["utcDate"], m["homeTeam"]["name"], "v", m["awayTeam"]["name"], m["status"], m["score"]["fullTime"], "last updated", m.get("lastUpdated"))
+    rows, complete = convert(feed)
     before = {(m[2], m[3]) for m in data["matches"] if len(m) == 6}
     after = {(m[2], m[3]) for m in rows if len(m) == 6}
     if len({(m[2], m[3]) for m in rows}) != 380:
